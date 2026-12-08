@@ -5,7 +5,7 @@ go 1.27.4
 replace github.com/antonybholmes/go-sys => ../go-sys
 
 require (
-	github.com/antonybholmes/go-sys v0.0.0-20261206224317-819a030439bd
+	github.com/antonybholmes/go-sys v0.0.0-20261208025225-a63b5efa6c77
 	github.com/antonybholmes/go-web v0.0.0-20251215211100-5555b69aa3c0
 	github.com/gin-gonic/gin v1.11.0
 	github.com/rs/zerolog v1.35.1

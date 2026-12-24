@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/antonybholmes/go-geneconv"
-	"github.com/antonybholmes/go-geneconv/geneconvdb"
+	"github.com/antonybholmes/go-geneconv/db"
 	"github.com/antonybholmes/go-web"
 	"github.com/gin-gonic/gin"
 )
@@ -86,7 +86,7 @@ func ConvertRoute(c *gin.Context) {
 
 	for _, search := range conversions {
 		// Don't care about the errors, just plug empty list into failures
-		conversion, _ := geneconvdb.Instance().Convert(search,
+		conversion, _ := db.Convert(search,
 			fromSpecies,
 			toSpecies,
 			params.Exact)

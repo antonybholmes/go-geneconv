@@ -15,51 +15,18 @@ type ReqParams struct {
 }
 
 func parseParamsFromPost(c *gin.Context) (*ReqParams, error) {
-
 	var params ReqParams
 
-	err := c.Bind(&params)
-
-	if err != nil {
+	if err := c.Bind(&params); err != nil {
 		return nil, err
 	}
 
 	return &params, nil
 }
 
-// If species is the empty string, species will be determined
-// from the url parameters
-// func GeneInfoRoute(c *gin.Context, species string) error {
-// 	if species == "" {
-// 		species = c.Param("species")
-// 	}
-
-// 	params, err := ParseParamsFromPost(c)
-
-// 	if err != nil {
-// 		return web.ErrorReq(err)
-// 	}
-
-// 	ret := make([]geneconv.Conversion, len(params.Searches))
-
-// 	for ni, search := range params.Searches {
-
-// 		genes, _ := geneconvdb.GeneInfo(search, species, params.Exact)
-
-// 		ret[ni] = geneconv.Conversion{Search: search, Genes: genes}
-// 	}
-
-// 	web.MakeDataResp(c, "", ret)
-// }
-
 func ConvertRoute(c *gin.Context) {
 	fromSpecies := c.Param("from")
 	toSpecies := c.Param("to")
-
-	// if there is no conversion, just use the regular gene info
-	// if fromSpecies == toSpecies {
-	// 	return GeneInfoRoute(c, fromSpecies)
-	// }
 
 	params, err := parseParamsFromPost(c)
 
@@ -71,7 +38,6 @@ func ConvertRoute(c *gin.Context) {
 	var ret geneconv.ConversionResults
 
 	fromSpecies = strings.ToLower(fromSpecies)
-	//toSpecies = strings.ToLower(toSpecies)
 
 	if fromSpecies == geneconv.SpeciesHuman {
 		ret.From = geneconv.HumanTaxo

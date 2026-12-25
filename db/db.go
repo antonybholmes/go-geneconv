@@ -120,8 +120,10 @@ const (
 	ORDER BY src, from_symbol, from_previous_symbol, to_symbol`
 )
 
-var instance *GeneConvDB
-var once sync.Once
+var (
+	instance *GeneConvDB
+	once     sync.Once
+)
 
 func Init(file string) {
 	once.Do(func() {
@@ -130,7 +132,6 @@ func Init(file string) {
 }
 
 func NewGeneConvDB(file string) *GeneConvDB {
-
 	return &GeneConvDB{db: sys.Must(sql.Open("sqlite3", file))}
 }
 
@@ -138,10 +139,6 @@ func Convert(search string,
 	fromSpecies string,
 	toSpecies string,
 	exact bool) (*geneconv.Conversion, error) {
-
-	//var ret Conversion
-
-	//ret.Search = search
 
 	var ret = geneconv.Conversion{Search: search, Mappings: make([]*geneconv.Mapping, 0, 5)}
 
@@ -154,46 +151,20 @@ func Convert(search string,
 		q += "*"
 	}
 
-	//var tax Taxonomy
-
-	var query string
+	query := SameSpeciesSql
 
 	if fromSpecies != toSpecies {
 		query = DifferentSpeciesSql
-
-	} else {
-		query = SameSpeciesSql
 	}
 
 	query = strings.ReplaceAll(query, "<<S1>>", fromSpecies)
 	query = strings.ReplaceAll(query, "<<S2>>", toSpecies)
 
-	// if fromSpecies == SpeciesHuman {
-	// 	if toSpecies == SpeciesMouse {
-	// 		query = HumanToMouseSql
-	// 	} else {
-	// 		query = HumanToHumanSql
-	// 	}
-
-	// 	//tax = MOUSE_TAX
-	// } else {
-	// 	if toSpecies == SpeciesHuman {
-	// 		query = MouseToHumanSql
-	// 	} else {
-	// 		query = MouseToMouseSql
-	// 	}
-
-	// 	//tax = HUMAN_TAX
-	// }
-
-	// if !exact {
-	// 	search = fmt.Sprintf("%%%s%%", search)
-	// }
-
-	log.Debug().Msgf("%s %s", query, search)
-
 	// refseq search for exact match of id between pipe chars
-	rows, err := instance.db.Query(query, sql.Named("search", search), sql.Named("q", q), sql.Named("refseq", "|"+q+"|"))
+	rows, err := instance.db.Query(query,
+		sql.Named("search", search),
+		sql.Named("q", q),
+		sql.Named("refseq", "|"+q+"|"))
 
 	if err != nil {
 		log.Debug().Msgf("%s", err)
@@ -211,58 +182,10 @@ func Convert(search string,
 	return &ret, nil
 }
 
-// func (geneconvdb *GeneConvDB) GeneInfo(search string, species string, exact bool) ([]*Gene, error) {
-
-// 	var sql string
-
-// 	species = strings.ToLower(species)
-
-// 	var ret = make([]*Gene, 0, 5)
-
-// 	var tax Taxonomy
-
-// 	if species == MOUSE_SPECIES {
-// 		if exact {
-// 			sql = MOUSE_EXACT_SQL
-// 		} else {
-// 			sql = MOUSE_SQL
-// 		}
-
-// 		tax = MOUSE_TAX
-// 	} else {
-// 		if exact {
-// 			sql = HUMAN_EXACT_SQL
-// 		} else {
-// 			sql = HUMAN_SQL
-// 		}
-
-// 		tax = HUMAN_TAX
-// 	}
-
-// 	if !exact {
-// 		search = fmt.Sprintf("%%%s%%", search)
-// 	}
-
-// 	rows, err := geneconvdb.db.Query(sql, search)
-
-// 	if err != nil {
-// 		return ret, err
-// 	}
-
-// 	defer rows.Close()
-
-// 	return rowsToGenes(rows, tax)
-// }
-
 func rowsToMappings(rows *sql.Rows, records int) ([]*geneconv.Mapping, error) {
 	defer rows.Close()
 
-	//log.Debug().Msgf("row to gene")
-
 	var alias string
-	//var entrez string
-	//var refseq string
-	//var ensembl string
 
 	var ret = make([]*geneconv.Mapping, 0, 5)
 
@@ -274,7 +197,7 @@ func rowsToMappings(rows *sql.Rows, records int) ([]*geneconv.Mapping, error) {
 
 		//gene.Taxonomy = tax
 
-		err := rows.Scan(
+		if err := rows.Scan(
 			&fromGene.GeneId,
 			&fromGene.Symbol,
 			&fromGene.Entrez,
@@ -284,24 +207,10 @@ func rowsToMappings(rows *sql.Rows, records int) ([]*geneconv.Mapping, error) {
 			&toGene.Symbol,
 			&toGene.Entrez,
 			&toGene.Ensembl,
-		)
-
-		// keep going even if there is a failure
-		if err != nil {
+		); err != nil {
+			// keep going even if there is a failure
 			log.Debug().Msgf("err %s", err)
 
-			// convert entrez to numbers
-			// for _, e := range strings.Split(entrez, ",") {
-			// 	n, err := strconv.Parseint(e, 10, 64)
-
-			// 	if err == nil {
-			// 		gene.Entrez = append(gene.Entrez, n)
-			// 	}
-			// }
-
-			//gene.Aliases = strings.Split(aliases, "|")
-			//gene.RefSeq = strings.Split(refseq, "|")
-			//gene.Ensembl = strings.Split(ensembl, "|")
 			continue
 		}
 
@@ -316,7 +225,6 @@ func rowsToMappings(rows *sql.Rows, records int) ([]*geneconv.Mapping, error) {
 		}
 
 		currentFromGene.PreviousSymbols = append(currentFromGene.PreviousSymbols, alias)
-
 	}
 
 	return ret, nil

@@ -165,14 +165,12 @@ func Convert(search string,
 		sql.Named("search", search),
 		sql.Named("q", q),
 		sql.Named("refseq", "|"+q+"|"))
-
 	if err != nil {
 		log.Debug().Msgf("%s", err)
 		return nil, err
 	}
 
 	genes, err := rowsToMappings(rows, 1)
-
 	if err != nil {
 		return nil, err
 	}
